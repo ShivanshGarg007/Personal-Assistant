@@ -1,0 +1,10 @@
+mss
+pynput
+pyautogui
+pyzmq
+python-dotenv
+pillow
+pyobjc-framework-Cocoa; sys_platform == "darwin"
+pyperclip
+requests
+google-generativeai

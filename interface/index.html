@@ -1,0 +1,425 @@
+<!doctype html>
+<html>
+  <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Public+Sans:wght@100..900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background: rgba(0, 0, 0, 0);
+        color: #e8e8e8;
+        font-family: "Geist Mono", "Consolas", monospace;
+        font-size: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        height: 100vh;
+        overflow: hidden;
+        user-select: none;
+        -webkit-app-region: drag;
+      }
+
+      #ui-container {
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      #status {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #666;
+        transition: all 0.3s ease;
+        margin: 5px;
+        position: relative;
+      }
+
+      #session-indicator {
+        font-size: 9px;
+        color: rgba(200, 200, 200, 0.6);
+        margin-left: 3px;
+        font-weight: 500;
+        min-width: 12px;
+        display: none;
+      }
+
+      #session-indicator.show {
+        display: inline-block;
+      }
+
+      .status-row {
+        display: flex;
+        align-items: center;
+      }
+
+      #status.processing::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #999;
+        animation: pulse 1.2s infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.4;
+        }
+
+        50% {
+          opacity: 1;
+        }
+      }
+
+      #mcq-answer {
+        padding: 3px 8px;
+        background: rgba(40, 40, 40, 0.5);
+        border: 1px solid rgba(200, 200, 200, 0.3);
+        border-radius: 50px;
+        backdrop-filter: blur(3px);
+        margin: 3px;
+        font-size: 12px;
+        font-weight: bold;
+        color: #e8e8e8;
+        text-align: center;
+        display: none;
+        min-width: 30px;
+        opacity: 0.7;
+      }
+
+      #mcq-answer.show {
+        display: block;
+      }
+
+      #screenshots-container {
+        display: flex;
+        flex-direction: row;
+        gap: 3px;
+        margin: 3px;
+        max-width: 600px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-app-region: no-drag;
+      }
+
+      .screenshot-thumb {
+        border: none;
+        border-radius: 0px;
+        background: transparent;
+        padding: 0px;
+        width: 70px;
+        flex-shrink: 0;
+        position: relative;
+      }
+
+      .screenshot-thumb img {
+        width: 100%;
+        height: auto;
+        border-radius: 0px;
+        display: block;
+      }
+
+      .screenshot-thumb .label {
+        display: none;
+      }
+
+      /* Custom scrollbar for horizontal */
+      #screenshots-container::-webkit-scrollbar {
+        height: 5px;
+      }
+
+      #screenshots-container::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 5px;
+      }
+
+      #screenshots-container::-webkit-scrollbar-thumb {
+        background: rgba(200, 200, 200, 0.5);
+        border-radius: 5px;
+      }
+
+      /* Loading overlay for screenshots */
+      .loading-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 5px;
+        border-radius: 0px;
+        backdrop-filter: blur(2px);
+      }
+
+      .screenshot-thumb.loading .loading-overlay {
+        display: flex;
+      }
+
+      .spinner {
+        width: 20px;
+        height: 20px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .loading-text {
+        font-size: 8px;
+        color: #fff;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="ui-container">
+      <div id="screenshots-container">
+        <!-- Screenshot thumbnails will be added here -->
+      </div>
+
+      <div id="mcq-answer">
+        <!-- MCQ answer will be displayed here -->
+      </div>
+
+      <div class="status-row">
+        <div id="status" class="processing"></div>
+        <span id="session-indicator"></span>
+      </div>
+    </div>
+
+    <script>
+      const { ipcRenderer } = require("electron");
+      const statusDiv = document.getElementById("status");
+      const screenshotsContainer = document.getElementById(
+        "screenshots-container",
+      );
+      const mcqAnswerDiv = document.getElementById("mcq-answer");
+      const uiContainer = document.getElementById("ui-container");
+      const sessionIndicator = document.getElementById("session-indicator");
+
+      // Current session tracking
+      let currentSession = 1;
+
+      // Opacity control - starts at 0 (invisible)
+      let currentOpacity = 0;
+      let lastNonZeroOpacity = 0; // Start at 0, only updates when user manually changes opacity
+      let isHidden = true; // Track hidden state
+      uiContainer.style.opacity = currentOpacity;
+
+      // Listen for opacity change commands
+      ipcRenderer.on("increase-opacity", () => {
+        currentOpacity = Math.min(1, currentOpacity + 0.1);
+        uiContainer.style.opacity = currentOpacity;
+        if (currentOpacity > 0) {
+          lastNonZeroOpacity = currentOpacity;
+        }
+        console.log(`Opacity increased to: ${currentOpacity}`);
+      });
+
+      ipcRenderer.on("decrease-opacity", () => {
+        currentOpacity = Math.max(0, currentOpacity - 0.1);
+        uiContainer.style.opacity = currentOpacity;
+        if (currentOpacity > 0) {
+          lastNonZeroOpacity = currentOpacity;
+        }
+        console.log(`Opacity decreased to: ${currentOpacity}`);
+      });
+
+      ipcRenderer.on("toggle-hide", () => {
+        // If currently visible (opacity > 0), hide it
+        // If currently hidden (opacity = 0), unhide it (but keep opacity at 0, user must use Cmd+] to see)
+        if (currentOpacity > 0) {
+          // Hide: set opacity to 0 and enable click-through
+          currentOpacity = 0;
+          uiContainer.style.opacity = currentOpacity;
+          isHidden = true;
+          ipcRenderer.send("set-click-through", true);
+          console.log(`UI hidden, opacity: 0, click-through: ON`);
+        } else {
+          // Unhide: keep opacity at 0, just disable click-through
+          // User must manually use Cmd+] to increase opacity
+          isHidden = false;
+          ipcRenderer.send("set-click-through", false);
+          console.log(
+            `UI unhidden, opacity: ${currentOpacity}, click-through: OFF`,
+          );
+        }
+      });
+
+      ipcRenderer.on("reset-opacity", () => {
+        currentOpacity = 0;
+        uiContainer.style.opacity = currentOpacity;
+        isHidden = true;
+        console.log(`Opacity reset to: ${currentOpacity}`);
+      });
+
+      // Note: Removed Cmd+R preventDefault to allow hotkey to reach Python server
+
+      ipcRenderer.on("update-status", (event, message) => {
+        // Remove processing class
+        statusDiv.classList.remove("processing");
+
+        // Check if this is a backend/session status (O1/G1 or legacy S1)
+        const sessionMatch = message.match(/^(?:S|[OG])([1-8])$/);
+        if (sessionMatch) {
+          const newSession = parseInt(sessionMatch[1]);
+          if (newSession !== currentSession || sessionIndicator.textContent !== message) {
+            currentSession = newSession;
+            // Briefly show session indicator on change
+            sessionIndicator.textContent = message;
+            sessionIndicator.classList.add("show");
+            // Hide after 2 seconds for stealth
+            setTimeout(() => {
+              sessionIndicator.classList.remove("show");
+            }, 2000);
+          }
+          return; // Don't process further for session status
+        }
+
+        if (
+          message.startsWith("No Key:") ||
+          message.startsWith("No Profile:") ||
+          message === "No Gemini Key" ||
+          message === "No OpenCode Profile"
+        ) {
+          sessionIndicator.textContent = message;
+          sessionIndicator.classList.add("show");
+          setTimeout(() => {
+            sessionIndicator.classList.remove("show");
+          }, 2000);
+        }
+
+        // Add processing class for working states (shows inner circle)
+        if (
+          message === "Scanning..." ||
+          message === "Analyzing..." ||
+          message === "Solving..." ||
+          message === "Capturing..." ||
+          message === "Refreshing..." ||
+          message === "Reading Clipboard..." ||
+          message === "Analyzing Text..." ||
+          message === "Solving Text..." ||
+          message.includes("Screenshot")
+        ) {
+          statusDiv.classList.add("processing");
+        }
+        // Ready and other states just show plain grey circle
+      });
+
+      ipcRenderer.on("update-mcq-answer", (event, answer) => {
+        console.log("Received MCQ answer:", answer);
+
+        if (!answer || answer.trim().length === 0) {
+          // Hide answer display
+          mcqAnswerDiv.classList.remove("show");
+          mcqAnswerDiv.textContent = "";
+        } else {
+          // Show answer
+          mcqAnswerDiv.textContent = answer;
+          mcqAnswerDiv.classList.add("show");
+        }
+      });
+
+      ipcRenderer.on("update-screenshot", (event, screenshotPath) => {
+        console.log("Received screenshot message:", screenshotPath);
+
+        // Clear screenshots if empty path received
+        if (!screenshotPath || screenshotPath.trim().length === 0) {
+          console.log("Clearing all screenshots from UI");
+          screenshotsContainer.innerHTML = "";
+          return;
+        }
+
+        // Add screenshot to gallery
+        console.log("Adding screenshot to gallery:", screenshotPath);
+
+        // Create thumbnail element
+        const thumbDiv = document.createElement("div");
+        thumbDiv.className = "screenshot-thumb";
+
+        const img = document.createElement("img");
+        img.src = "file://" + screenshotPath + "?t=" + new Date().getTime();
+
+        const label = document.createElement("div");
+        label.className = "label";
+        label.textContent = `#${screenshotsContainer.children.length + 1}`;
+
+        // Create loading overlay
+        const loadingOverlay = document.createElement("div");
+        loadingOverlay.className = "loading-overlay";
+
+        const spinner = document.createElement("div");
+        spinner.className = "spinner";
+
+        const loadingText = document.createElement("div");
+        loadingText.className = "loading-text";
+        loadingText.textContent = "Processing";
+
+        loadingOverlay.appendChild(spinner);
+        loadingOverlay.appendChild(loadingText);
+
+        thumbDiv.appendChild(img);
+        thumbDiv.appendChild(label);
+        thumbDiv.appendChild(loadingOverlay);
+        screenshotsContainer.appendChild(thumbDiv);
+
+        // Debug
+        const fs = require("fs");
+        if (fs.existsSync(screenshotPath)) {
+          console.log("Screenshot file exists!");
+        } else {
+          console.error("Screenshot file NOT found:", screenshotPath);
+        }
+
+        img.onerror = function () {
+          console.error("Failed to load image:", screenshotPath);
+        };
+
+        img.onload = function () {
+          console.log("Image loaded successfully!");
+        };
+      });
+
+      // Listen for loading state changes
+      ipcRenderer.on("show-loading", () => {
+        console.log("Showing loading overlays on all screenshots");
+        const thumbnails = document.querySelectorAll(".screenshot-thumb");
+        thumbnails.forEach((thumb) => {
+          thumb.classList.add("loading");
+        });
+      });
+
+      ipcRenderer.on("hide-loading", () => {
+        console.log("Hiding loading overlays on all screenshots");
+        const thumbnails = document.querySelectorAll(".screenshot-thumb");
+        thumbnails.forEach((thumb) => {
+          thumb.classList.remove("loading");
+        });
+      });
+    </script>
+  </body>
+</html>
