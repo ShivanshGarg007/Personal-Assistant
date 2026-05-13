@@ -178,6 +178,37 @@ function createWindow() {
   // Start with click-through enabled (since opacity starts at 0)
   mainWindow.setIgnoreMouseEvents(true, { forward: true });
 
+  // Resize the overlay to fit dynamic content (e.g. a long Java solution).
+  // Width is clamped to the screen, but height is NOT clamped: the window may
+  // grow taller than the screen, and the user pans through it with
+  // Alt+Shift+Up / Alt+Shift+Down. `enableLargerThanScreen: true` (set above)
+  // is what makes the over-tall window legal.
+  // Content protection is re-applied immediately after the resize so the
+  // newly-shown area stays excluded from screen-share / screen-recorders.
+  ipcMain.on("request-resize", (event, payload) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const minW = 320;
+    const minH = 200;
+    const desiredW = Math.max(minW, Math.ceil(payload?.width || minW));
+    const desiredH = Math.max(minH, Math.ceil(payload?.height || minH));
+    const maxW = Math.max(minW, screenWidth - 40);
+    const newW = Math.min(desiredW, maxW);
+    const newH = desiredH;
+    mainWindow.setSize(newW, newH);
+    windowWidth = newW;
+    windowHeight = newH;
+    // Re-apply content protection - critical on Windows where the
+    // protection flag can be lost across size changes.
+    mainWindow.setContentProtection(true);
+    if (process.platform === "win32") {
+      setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.setContentProtection(true);
+        }
+      }, 30);
+    }
+  });
+
   // Listen for click-through toggle from renderer
   ipcMain.on("set-click-through", (event, enabled) => {
     if (mainWindow) {
@@ -226,6 +257,7 @@ async function runPythonBackend() {
   sock.subscribe("status");
   sock.subscribe("screenshot");
   sock.subscribe("mcq_answer");
+  sock.subscribe("coding_answer");
   console.log("Connected to Python server via ZeroMQ (status)");
 
   // Setup ZeroMQ Publisher for sending commands
@@ -261,6 +293,12 @@ async function runPythonBackend() {
         mainWindow.webContents.send("update-mcq-answer", answer);
         // Hide loading when MCQ answer is received
         if (answer && answer.trim().length > 0) {
+          mainWindow.webContents.send("hide-loading");
+        }
+      } else if (message.startsWith("coding_answer:")) {
+        const code = message.slice("coding_answer:".length);
+        mainWindow.webContents.send("update-coding-answer", code);
+        if (code && code.trim().length > 0) {
           mainWindow.webContents.send("hide-loading");
         }
       }
@@ -358,6 +396,15 @@ function registerShortcuts() {
     sendCommandToPython("subjective_keypress");
   });
 
+  // Coding question hotkey (Alt+Shift+C) - Java solution displayed in overlay
+  registerAltShiftShortcut("C", () => {
+    console.log("Coding hotkey pressed");
+    if (mainWindow) {
+      mainWindow.webContents.send("show-loading");
+    }
+    sendCommandToPython("coding");
+  });
+
   // Refresh hotkey (Alt+Shift+R)
   registerAltShiftShortcut("R", () => {
     console.log("Refresh hotkey pressed");
@@ -426,22 +473,11 @@ function registerShortcuts() {
     });
   }
 
-  // Text-based hotkeys (Alt+Shift+G, Alt+Shift+J)
-  registerAltShiftShortcut("G", () => {
-    console.log("MCQ Text hotkey pressed");
-    if (mainWindow) {
-      mainWindow.webContents.send("show-loading");
-    }
-    sendCommandToPython("mcq_text");
-  });
-
-  registerAltShiftShortcut("J", () => {
-    console.log("Subjective Text hotkey pressed");
-    if (mainWindow) {
-      mainWindow.webContents.send("show-loading");
-    }
-    sendCommandToPython("subjective_text");
-  });
+  // NOTE: Alt+Shift+G and Alt+Shift+J above already cover image-based MCQ /
+  // Subjective via captured screenshots. Clipboard-text variants were previously
+  // re-registered here under the same accelerators, silently overriding the
+  // image-mode handlers. Removed to restore image-mode behavior. If clipboard
+  // text mode is wanted, bind it to different accelerators (e.g. Alt+Shift+;/').
 }
 
 // Send command to Python server

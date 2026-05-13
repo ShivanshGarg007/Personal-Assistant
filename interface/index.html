@@ -19,8 +19,8 @@
         flex-direction: column;
         align-items: flex-start;
         justify-content: flex-start;
-        height: 100vh;
-        overflow: hidden;
+        min-height: 100vh;
+        overflow: visible;
         user-select: none;
         -webkit-app-region: drag;
       }
@@ -99,6 +99,29 @@
       }
 
       #mcq-answer.show {
+        display: block;
+      }
+
+      #coding-answer {
+        display: none;
+        margin: 3px;
+        padding: 6px 8px;
+        background: rgba(20, 20, 20, 0.78);
+        border: 1px solid rgba(200, 200, 200, 0.25);
+        border-radius: 6px;
+        backdrop-filter: blur(4px);
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 11px;
+        line-height: 1.35;
+        color: #e8e8e8;
+        white-space: pre;
+        overflow-x: auto;
+        overflow-y: visible;
+        -webkit-app-region: no-drag;
+        user-select: text;
+      }
+
+      #coding-answer.show {
         display: block;
       }
 
@@ -205,6 +228,8 @@
         <!-- MCQ answer will be displayed here -->
       </div>
 
+      <pre id="coding-answer"><!-- Java coding solution will be displayed here --></pre>
+
       <div class="status-row">
         <div id="status" class="processing"></div>
         <span id="session-indicator"></span>
@@ -218,6 +243,7 @@
         "screenshots-container",
       );
       const mcqAnswerDiv = document.getElementById("mcq-answer");
+      const codingAnswerDiv = document.getElementById("coding-answer");
       const uiContainer = document.getElementById("ui-container");
       const sessionIndicator = document.getElementById("session-indicator");
 
@@ -341,6 +367,48 @@
           // Show answer
           mcqAnswerDiv.textContent = answer;
           mcqAnswerDiv.classList.add("show");
+        }
+      });
+
+      const DEFAULT_WINDOW_WIDTH = 320;
+      const DEFAULT_WINDOW_HEIGHT = 280;
+
+      function fitWindowToContent() {
+        // Defer to next frame so layout reflects newly inserted content.
+        requestAnimationFrame(() => {
+          // Outer measurements include borders/padding/margins of the body.
+          const w = Math.max(
+            DEFAULT_WINDOW_WIDTH,
+            document.documentElement.scrollWidth + 16,
+          );
+          const h = Math.max(
+            DEFAULT_WINDOW_HEIGHT,
+            document.documentElement.scrollHeight + 16,
+          );
+          ipcRenderer.send("request-resize", { width: w, height: h });
+        });
+      }
+
+      function resetWindowSize() {
+        ipcRenderer.send("request-resize", {
+          width: DEFAULT_WINDOW_WIDTH,
+          height: DEFAULT_WINDOW_HEIGHT,
+        });
+      }
+
+      ipcRenderer.on("update-coding-answer", (event, code) => {
+        console.log("Received coding answer:", code ? `${code.length} chars` : "empty");
+
+        if (!code || code.trim().length === 0) {
+          codingAnswerDiv.classList.remove("show");
+          codingAnswerDiv.textContent = "";
+          resetWindowSize();
+        } else {
+          // textContent preserves indentation and prevents HTML injection
+          codingAnswerDiv.textContent = code;
+          codingAnswerDiv.classList.add("show");
+          codingAnswerDiv.scrollTop = 0;
+          fitWindowToContent();
         }
       });
 

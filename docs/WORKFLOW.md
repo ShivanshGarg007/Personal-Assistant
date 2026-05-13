@@ -76,7 +76,37 @@ sequenceDiagram
     Backend->>UI: Status: "Ready"
 ```
 
-## 3. Stealth Mechanisms & Design
+## 3. Coding Question Automation (Alt+Shift+C)
+
+This workflow reads a coding problem from the captured screenshot(s) and displays a complete Java solution directly in the overlay. Unlike the subjective workflow, the solution is **never typed** into the focused application — it is shown as selectable text inside the overlay panel.
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Backend as Python Server
+    participant Vision as Vision Module
+    participant AI as OpenCode Model
+    participant UI as Electron UI
+
+    User->>Backend: Press Alt+Shift+C
+    Backend->>UI: Status: "Coding..."
+    Backend->>Vision: solve_coding(manual_screenshots)
+    Vision->>AI: Java-only prompt + Image(s)
+    AI-->>Vision: Java source
+    Vision-->>Backend: Solution Text
+
+    alt Solution Generated
+        Backend->>UI: coding_answer:<java>
+        Backend->>UI: Status: "Done"
+        Backend->>Backend: clear_screenshots()
+    else Failure
+        Backend->>UI: Status: "Failed to Solve"
+    end
+
+    Backend->>UI: Status: session label
+```
+
+## 4. Stealth Mechanisms & Design
 
 To ensure the tool remains undetected and functional, we employ a "Passive Observer" strategy.
 

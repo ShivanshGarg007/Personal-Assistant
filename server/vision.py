@@ -528,6 +528,94 @@ def solve_subjective(
     return _solve_subjective_opencode(image_paths, model_profile)
 
 
+CODING_JAVA_PROMPT = """
+You are an expert competitive programmer.
+
+TASK: Read the coding question in the image(s) and produce a COMPLETE, COMPILABLE Java solution.
+
+STRICT OUTPUT RULES:
+1. Output ONLY raw Java source code. No markdown fences (no ```), no prose, no leading or trailing blank lines.
+2. Language is ALWAYS Java - ignore any starter code shown in other languages and rewrite the solution in Java.
+3. Provide a complete program with `public class Main` and `public static void main(String[] args)` as the entry point, UNLESS the problem explicitly names a class or method signature, in which case use that exact signature.
+4. Read stdin with BufferedReader or Scanner as appropriate; print results to stdout exactly as the problem specifies.
+5. Use 4-space indentation. Do NOT include comments. Do NOT include debug prints.
+6. Import only what you use (`java.util.*`, `java.io.*`, etc.).
+7. Handle edge cases described by the problem (empty input, large N, integer overflow - use `long` where needed).
+""".strip()
+
+
+def _solve_coding_opencode(image_paths, model_profile):
+    if isinstance(image_paths, str):
+        image_paths = [image_paths]
+
+    provider_id, model_id = _resolve_model(model_profile)
+    images = _load_and_optimize_images(image_paths)
+    if not images:
+        return None
+
+    try:
+        print(f"Sending coding request to OpenCode model: {provider_id}/{model_id}")
+        response_text = opencode_client.prompt_with_images(
+            prompt=CODING_JAVA_PROMPT,
+            pil_images=images,
+            provider_id=provider_id,
+            model_id=model_id,
+            timeout=240,
+        )
+        return response_text.strip()
+    except Exception as e:
+        print(f"Error in solve_coding: {e}")
+        return None
+
+
+def _solve_coding_gemini(image_paths, api_key):
+    if not configure_gemini(api_key):
+        return None
+
+    if isinstance(image_paths, str):
+        image_paths = [image_paths]
+
+    images = _load_and_optimize_images(image_paths)
+    if not images:
+        return None
+
+    generation_config = genai.GenerationConfig(
+        temperature=0.0,
+        top_k=1,
+        top_p=1.0,
+    )
+
+    model = genai.GenerativeModel(
+        DEFAULT_GEMINI_MODEL,
+        generation_config=generation_config,
+    )
+
+    try:
+        content = [CODING_JAVA_PROMPT]
+        content.extend(images)
+        print(f"Sending coding request to Gemini model: {DEFAULT_GEMINI_MODEL}")
+        response = model.generate_content(content)
+        return response.text.strip()
+    except Exception as e:
+        print(f"Error in solve_coding: {e}")
+        return None
+
+
+def solve_coding(
+    image_paths,
+    model_profile=None,
+    api_key=None,
+    backend_mode="opencode",
+):
+    """
+    Solve a coding question from one or multiple images, returning Java source.
+    Returns Java code string or None.
+    """
+    if backend_mode == "gemini":
+        return _solve_coding_gemini(image_paths, api_key)
+    return _solve_coding_opencode(image_paths, model_profile)
+
+
 def _analyze_mcq_text_opencode(question_text, model_profile):
     if not question_text or not question_text.strip():
         print("No question text provided")

@@ -242,6 +242,18 @@ def send_mcq_answer(option):
         print(f"Error sending MCQ answer: {e}")
 
 
+def send_coding_answer(code):
+    """Send coding answer (Java source) to Electron overlay for display."""
+    try:
+        socket.send_string(f"coding_answer:{code}")
+        if code:
+            print(f"Coding answer sent ({len(code)} chars)")
+        else:
+            print("Coding answer cleared")
+    except Exception as e:
+        print(f"Error sending coding answer: {e}")
+
+
 def on_manual_screenshot():
     """Handle Manual Screenshot (Cmd+H) - Supports multiple captures."""
     global manual_screenshots
@@ -393,6 +405,56 @@ def on_manual_subjective():
         restore_session_status()
 
 
+def on_coding():
+    """Handle Coding Question (Alt+Shift+C) - solve as Java, display result in UI."""
+    global manual_screenshots
+    print("Coding Question Triggered")
+
+    if not manual_screenshots:
+        send_status("No Screenshot")
+        restore_session_status()
+        return
+
+    request_kwargs = get_active_request_kwargs()
+    if not request_kwargs:
+        return
+
+    interrupt_flag.clear()
+    send_status("Coding...")
+
+    try:
+        solution = vision.solve_coding(manual_screenshots, **request_kwargs)
+
+        if interrupt_flag.is_set():
+            send_status("Interrupted")
+            restore_session_status()
+            return
+
+        if solution:
+            send_coding_answer(solution)
+            send_status("Done")
+            time.sleep(0.3)
+            clear_screenshots()
+            restore_session_status()
+        else:
+            send_status("Failed to Solve")
+            restore_session_status()
+
+    except Exception as e:
+        print(f"Coding error: {e}")
+        import traceback
+
+        traceback.print_exc()
+        message = str(e).lower()
+        if current_backend == BACKEND_OPENCODE and "opencode" in message:
+            send_status("Model Backend Down")
+        elif current_backend == BACKEND_GEMINI and "gemini" in message:
+            send_status("Gemini Error")
+        else:
+            send_status("Error")
+        restore_session_status()
+
+
 def on_subjective_keypress():
     """Handle Subjective Keypress (Cmd+K) - Use all manual screenshots.
 
@@ -457,6 +519,7 @@ def on_refresh():
 
     try:
         send_mcq_answer("")
+        send_coding_answer("")
 
         clear_screenshots()
 
@@ -615,6 +678,8 @@ def start_command_listener():
                 threading.Thread(target=on_manual_subjective, daemon=True).start()
             elif message == "subjective_keypress":
                 threading.Thread(target=on_subjective_keypress, daemon=True).start()
+            elif message == "coding":
+                threading.Thread(target=on_coding, daemon=True).start()
             elif message == "mcq_text":
                 threading.Thread(target=on_mcq_text, daemon=True).start()
             elif message == "subjective_text":
