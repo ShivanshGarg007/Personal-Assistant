@@ -176,6 +176,7 @@ On Windows, the right Alt key (`AltGr`) is also supported for these shortcuts.
 | **`Alt+J`** | **Subjective** | Analyzes all captured screenshots and types out the solution. |
 | **`Alt+K`** | **Subjective (No Paste)** | Analyzes captured screenshot(s) and types character-by-character (use when paste is blocked). |
 | **`Alt+C`** | **Coding (Java)** | Analyzes captured screenshot(s) as a coding question and displays the complete Java solution inside the overlay. |
+| **`Alt+S`** | **Subjective (Display)** | Analyzes captured screenshot(s) and displays a ~300-word prose answer inside the overlay (no typing). |
 | **`Alt+R`** | **Refresh** | Interrupt all operations and clear all screenshots. |
 | **`Alt+P`** | **Backend Toggle** | Toggle between OpenCode mode and direct Gemini mode. |
 

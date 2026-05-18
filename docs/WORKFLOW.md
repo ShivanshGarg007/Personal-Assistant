@@ -106,7 +106,37 @@ sequenceDiagram
     Backend->>UI: Status: session label
 ```
 
-## 4. Stealth Mechanisms & Design
+## 4. Subjective Display Automation (Alt+Shift+S)
+
+This workflow reads a subjective question from the captured screenshot(s) and displays an approximately 300-word prose answer in the overlay. The answer is shown, not typed, so the user can read it without any input simulation happening in the focused application.
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Backend as Python Server
+    participant Vision as Vision Module
+    participant AI as OpenCode Model
+    participant UI as Electron UI
+
+    User->>Backend: Press Alt+Shift+S
+    Backend->>UI: Status: "Solving..."
+    Backend->>Vision: solve_subjective_display(manual_screenshots)
+    Vision->>AI: 300-word prose prompt + Image(s)
+    AI-->>Vision: Prose answer
+    Vision-->>Backend: Answer Text
+
+    alt Answer Generated
+        Backend->>UI: subjective_answer:<text>
+        Backend->>UI: Status: "Done"
+        Backend->>Backend: clear_screenshots()
+    else Failure
+        Backend->>UI: Status: "Failed to Solve"
+    end
+
+    Backend->>UI: Status: session label
+```
+
+## 5. Stealth Mechanisms & Design
 
 To ensure the tool remains undetected and functional, we employ a "Passive Observer" strategy.
 

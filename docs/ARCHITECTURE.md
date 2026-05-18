@@ -64,6 +64,7 @@ The Stealth Automation Tool uses a **manual workflow** architecture with OpenCod
 - `analyze_mcq()` - MCQ detection with coordinates
 - `solve_subjective()` - Subjective question solving
 - `solve_coding()` - Coding question solver, always emits Java
+- `solve_subjective_display()` - Subjective solver that returns a ~300-word prose answer for display
 - `_optimize_image_for_model()` - Image resizing (60-70% token savings)
 
 **Image Optimization:**
@@ -117,6 +118,16 @@ def on_coding():
     solution = vision.solve_coding(manual_screenshots)  # always Java
     if solution:
         send_coding_answer(solution)   # display in overlay, no input simulation
+        clear_screenshots()
+```
+
+### Subjective Display Workflow (~300 words):
+```python
+def on_subjective_display():
+    # User has already captured screenshots with Alt+H
+    answer = vision.solve_subjective_display(manual_screenshots)  # ~300-word prose
+    if answer:
+        send_subjective_answer(answer)  # display in overlay, no input simulation
         clear_screenshots()
 ```
 

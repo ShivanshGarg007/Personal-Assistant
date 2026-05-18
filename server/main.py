@@ -254,6 +254,18 @@ def send_coding_answer(code):
         print(f"Error sending coding answer: {e}")
 
 
+def send_subjective_answer(text):
+    """Send subjective display answer (~300-word prose) to Electron overlay."""
+    try:
+        socket.send_string(f"subjective_answer:{text}")
+        if text:
+            print(f"Subjective answer sent ({len(text)} chars)")
+        else:
+            print("Subjective answer cleared")
+    except Exception as e:
+        print(f"Error sending subjective answer: {e}")
+
+
 def on_manual_screenshot():
     """Handle Manual Screenshot (Cmd+H) - Supports multiple captures."""
     global manual_screenshots
@@ -455,6 +467,56 @@ def on_coding():
         restore_session_status()
 
 
+def on_subjective_display():
+    """Handle Subjective Display (Alt+Shift+S) - solve and display ~300-word answer in UI."""
+    global manual_screenshots
+    print("Subjective Display Triggered")
+
+    if not manual_screenshots:
+        send_status("No Screenshot")
+        restore_session_status()
+        return
+
+    request_kwargs = get_active_request_kwargs()
+    if not request_kwargs:
+        return
+
+    interrupt_flag.clear()
+    send_status("Solving...")
+
+    try:
+        answer = vision.solve_subjective_display(manual_screenshots, **request_kwargs)
+
+        if interrupt_flag.is_set():
+            send_status("Interrupted")
+            restore_session_status()
+            return
+
+        if answer:
+            send_subjective_answer(answer)
+            send_status("Done")
+            time.sleep(0.3)
+            clear_screenshots()
+            restore_session_status()
+        else:
+            send_status("Failed to Solve")
+            restore_session_status()
+
+    except Exception as e:
+        print(f"Subjective display error: {e}")
+        import traceback
+
+        traceback.print_exc()
+        message = str(e).lower()
+        if current_backend == BACKEND_OPENCODE and "opencode" in message:
+            send_status("Model Backend Down")
+        elif current_backend == BACKEND_GEMINI and "gemini" in message:
+            send_status("Gemini Error")
+        else:
+            send_status("Error")
+        restore_session_status()
+
+
 def on_subjective_keypress():
     """Handle Subjective Keypress (Cmd+K) - Use all manual screenshots.
 
@@ -520,6 +582,7 @@ def on_refresh():
     try:
         send_mcq_answer("")
         send_coding_answer("")
+        send_subjective_answer("")
 
         clear_screenshots()
 
@@ -680,6 +743,8 @@ def start_command_listener():
                 threading.Thread(target=on_subjective_keypress, daemon=True).start()
             elif message == "coding":
                 threading.Thread(target=on_coding, daemon=True).start()
+            elif message == "subjective_display":
+                threading.Thread(target=on_subjective_display, daemon=True).start()
             elif message == "mcq_text":
                 threading.Thread(target=on_mcq_text, daemon=True).start()
             elif message == "subjective_text":

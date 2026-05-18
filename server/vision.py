@@ -426,8 +426,8 @@ You are an expert exam solver.
 CRITICAL INSTRUCTIONS:
 1. OUTPUT ONLY THE FINAL ANSWER OR CODE.
 2. NO EXPLANATIONS. NO COMMENTS. NO DESCRIPTIONS.
-3. If it's code: provide ONLY the executable code with proper indentation (4 spaces per level).
-4. If it's text: provide ONLY the direct answer.
+3. If it's code: provide ONLY the executable code with proper indentation (4 spaces per level). The 250-300 word limit below DOES NOT apply to code answers - write as much code as the problem requires.
+4. If it's a prose/text answer: the response MUST be between 250 and 300 words. Do NOT go below 250 words and do NOT exceed 300 words. The answer MUST cover everything the question asks - address every sub-question, prompt, or required point. If the question lists multiple items, every item must be addressed within the word budget.
 5. Do NOT include:
    - Code comments (lines starting with #, //, /*, etc.)
    - Explanatory text before or after the answer
@@ -486,8 +486,8 @@ You are an expert exam solver.
 CRITICAL INSTRUCTIONS:
 1. OUTPUT ONLY THE FINAL ANSWER OR CODE.
 2. NO EXPLANATIONS. NO COMMENTS. NO DESCRIPTIONS.
-3. If it's code: provide ONLY the executable code with proper indentation (4 spaces per level).
-4. If it's text: provide ONLY the direct answer.
+3. If it's code: provide ONLY the executable code with proper indentation (4 spaces per level). The 250-300 word limit below DOES NOT apply to code answers - write as much code as the problem requires.
+4. If it's a prose/text answer: the response MUST be between 250 and 300 words. Do NOT go below 250 words and do NOT exceed 300 words. The answer MUST cover everything the question asks - address every sub-question, prompt, or required point. If the question lists multiple items, every item must be addressed within the word budget.
 5. Do NOT include:
    - Code comments (lines starting with #, //, /*, etc.)
    - Explanatory text before or after the answer
@@ -614,6 +614,97 @@ def solve_coding(
     if backend_mode == "gemini":
         return _solve_coding_gemini(image_paths, api_key)
     return _solve_coding_opencode(image_paths, model_profile)
+
+
+SUBJECTIVE_DISPLAY_PROMPT = """
+You are an expert exam answerer. Read the subjective question in the image(s) and produce a written answer for the user to read on screen.
+
+STRICT OUTPUT RULES:
+1. Length: approximately 300 words. Do NOT go below 270 or above 330 words.
+2. Plain prose only. No markdown, no bullet points, no numbered lists, no headings, no code fences (no ```).
+3. Use 2 to 4 coherent paragraphs separated by a single blank line. Each paragraph should be 3 to 6 sentences.
+4. Answer the question directly and substantively. Do not restate the question, do not pad with filler ("In conclusion...", "It is important to note that..."), and do not add a preface.
+5. If the question is technical and inherently requires a short code or formula reference, you may inline a brief example in backticks, but the overall response must still read as prose.
+6. Do not include any meta commentary about being an AI, confidence levels, or sources.
+7. Output only the answer text - nothing before, nothing after.
+""".strip()
+
+
+def _solve_subjective_display_opencode(image_paths, model_profile):
+    if isinstance(image_paths, str):
+        image_paths = [image_paths]
+
+    provider_id, model_id = _resolve_model(model_profile)
+    images = _load_and_optimize_images(image_paths)
+    if not images:
+        return None
+
+    try:
+        print(
+            f"Sending subjective-display request to OpenCode model: {provider_id}/{model_id}"
+        )
+        response_text = opencode_client.prompt_with_images(
+            prompt=SUBJECTIVE_DISPLAY_PROMPT,
+            pil_images=images,
+            provider_id=provider_id,
+            model_id=model_id,
+            timeout=180,
+        )
+        return response_text.strip()
+    except Exception as e:
+        print(f"Error in solve_subjective_display: {e}")
+        return None
+
+
+def _solve_subjective_display_gemini(image_paths, api_key):
+    if not configure_gemini(api_key):
+        return None
+
+    if isinstance(image_paths, str):
+        image_paths = [image_paths]
+
+    images = _load_and_optimize_images(image_paths)
+    if not images:
+        return None
+
+    generation_config = genai.GenerationConfig(
+        temperature=0.2,
+        top_k=1,
+        top_p=1.0,
+    )
+
+    model = genai.GenerativeModel(
+        DEFAULT_GEMINI_MODEL,
+        generation_config=generation_config,
+    )
+
+    try:
+        content = [SUBJECTIVE_DISPLAY_PROMPT]
+        content.extend(images)
+        print(
+            f"Sending subjective-display request to Gemini model: {DEFAULT_GEMINI_MODEL}"
+        )
+        response = model.generate_content(content)
+        return response.text.strip()
+    except Exception as e:
+        print(f"Error in solve_subjective_display: {e}")
+        return None
+
+
+def solve_subjective_display(
+    image_paths,
+    model_profile=None,
+    api_key=None,
+    backend_mode="opencode",
+):
+    """
+    Solve a subjective question from one or multiple images, returning a ~300-word
+    prose answer intended to be DISPLAYED in the overlay (not typed).
+    Returns answer text or None.
+    """
+    if backend_mode == "gemini":
+        return _solve_subjective_display_gemini(image_paths, api_key)
+    return _solve_subjective_display_opencode(image_paths, model_profile)
 
 
 def _analyze_mcq_text_opencode(question_text, model_profile):

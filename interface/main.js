@@ -258,6 +258,7 @@ async function runPythonBackend() {
   sock.subscribe("screenshot");
   sock.subscribe("mcq_answer");
   sock.subscribe("coding_answer");
+  sock.subscribe("subjective_answer");
   console.log("Connected to Python server via ZeroMQ (status)");
 
   // Setup ZeroMQ Publisher for sending commands
@@ -299,6 +300,12 @@ async function runPythonBackend() {
         const code = message.slice("coding_answer:".length);
         mainWindow.webContents.send("update-coding-answer", code);
         if (code && code.trim().length > 0) {
+          mainWindow.webContents.send("hide-loading");
+        }
+      } else if (message.startsWith("subjective_answer:")) {
+        const answer = message.slice("subjective_answer:".length);
+        mainWindow.webContents.send("update-subjective-answer", answer);
+        if (answer && answer.trim().length > 0) {
           mainWindow.webContents.send("hide-loading");
         }
       }
@@ -403,6 +410,15 @@ function registerShortcuts() {
       mainWindow.webContents.send("show-loading");
     }
     sendCommandToPython("coding");
+  });
+
+  // Subjective display hotkey (Alt+Shift+S) - ~300-word answer shown in overlay
+  registerAltShiftShortcut("S", () => {
+    console.log("Subjective display hotkey pressed");
+    if (mainWindow) {
+      mainWindow.webContents.send("show-loading");
+    }
+    sendCommandToPython("subjective_display");
   });
 
   // Refresh hotkey (Alt+Shift+R)

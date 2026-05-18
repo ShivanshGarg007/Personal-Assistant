@@ -125,6 +125,29 @@
         display: block;
       }
 
+      #subjective-answer {
+        display: none;
+        max-width: 560px;
+        margin: 3px;
+        padding: 8px 10px;
+        background: rgba(20, 20, 20, 0.78);
+        border: 1px solid rgba(200, 200, 200, 0.25);
+        border-radius: 6px;
+        backdrop-filter: blur(4px);
+        font-family: "Public Sans", "Segoe UI", sans-serif;
+        font-size: 12px;
+        line-height: 1.45;
+        color: #e8e8e8;
+        white-space: pre-wrap;
+        word-break: break-word;
+        -webkit-app-region: no-drag;
+        user-select: text;
+      }
+
+      #subjective-answer.show {
+        display: block;
+      }
+
       #screenshots-container {
         display: flex;
         flex-direction: row;
@@ -230,6 +253,10 @@
 
       <pre id="coding-answer"><!-- Java coding solution will be displayed here --></pre>
 
+      <div id="subjective-answer">
+        <!-- ~300-word subjective answer will be displayed here -->
+      </div>
+
       <div class="status-row">
         <div id="status" class="processing"></div>
         <span id="session-indicator"></span>
@@ -244,6 +271,7 @@
       );
       const mcqAnswerDiv = document.getElementById("mcq-answer");
       const codingAnswerDiv = document.getElementById("coding-answer");
+      const subjectiveAnswerDiv = document.getElementById("subjective-answer");
       const uiContainer = document.getElementById("ui-container");
       const sessionIndicator = document.getElementById("session-indicator");
 
@@ -408,6 +436,24 @@
           codingAnswerDiv.textContent = code;
           codingAnswerDiv.classList.add("show");
           codingAnswerDiv.scrollTop = 0;
+          fitWindowToContent();
+        }
+      });
+
+      ipcRenderer.on("update-subjective-answer", (event, answer) => {
+        console.log(
+          "Received subjective answer:",
+          answer ? `${answer.length} chars` : "empty",
+        );
+
+        if (!answer || answer.trim().length === 0) {
+          subjectiveAnswerDiv.classList.remove("show");
+          subjectiveAnswerDiv.textContent = "";
+          resetWindowSize();
+        } else {
+          // textContent preserves paragraph breaks (white-space: pre-wrap) and prevents HTML injection
+          subjectiveAnswerDiv.textContent = answer;
+          subjectiveAnswerDiv.classList.add("show");
           fitWindowToContent();
         }
       });
