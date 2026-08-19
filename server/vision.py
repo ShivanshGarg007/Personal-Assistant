@@ -487,7 +487,7 @@ CRITICAL INSTRUCTIONS:
 1. OUTPUT ONLY THE FINAL ANSWER OR CODE.
 2. NO EXPLANATIONS. NO COMMENTS. NO DESCRIPTIONS.
 3. If it's code: provide ONLY the executable code with proper indentation (4 spaces per level). The 250-300 word limit below DOES NOT apply to code answers - write as much code as the problem requires.
-4. If it's a prose/text answer: the response MUST be between 250 and 300 words. Do NOT go below 250 words and do NOT exceed 300 words. The answer MUST cover everything the question asks - address every sub-question, prompt, or required point. If the question lists multiple items, every item must be addressed within the word budget.
+4. If it's a prose/text answer: the response MUST be between 220 and 280 words. Do NOT go below 220 words and do NOT exceed 280 words. The answer MUST cover everything the question asks - address every sub-question, prompt, or required point. If the question lists multiple items, every item must be addressed within the word budget.
 5. Do NOT include:
    - Code comments (lines starting with #, //, /*, etc.)
    - Explanatory text before or after the answer
