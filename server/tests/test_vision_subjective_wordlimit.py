@@ -1,7 +1,7 @@
 """Red-green tests for the prose word-limit constraint on solve_subjective.
 
 Alt+J (typed) and Alt+K (keypressed) both call vision.solve_subjective. For
-PROSE answers they must produce 250 to 300 words and fully cover the question.
+PROSE answers they must produce 170 to 220 words and fully cover the question.
 Code answers must NOT be constrained by the word limit.
 """
 from unittest.mock import MagicMock, patch
@@ -40,10 +40,10 @@ def _capture_gemini_prompt():
     return fake_model.generate_content.call_args.args[0][0]
 
 
-def test_opencode_subjective_prompt_enforces_250_to_300_word_range_for_prose():
+def test_opencode_subjective_prompt_enforces_170_to_220_word_range_for_prose():
     prompt = _capture_opencode_prompt()
-    assert "250" in prompt
-    assert "300" in prompt
+    assert "170" in prompt
+    assert "220" in prompt
     assert "word" in prompt.lower()
 
 

@@ -250,7 +250,7 @@ def type_text_keypress(text, interrupt_flag=None):
                         time.sleep(random.uniform(0.02, 0.05))
                     else:
                         kb.type(ch)
-                        time.sleep(random.uniform(0.008, 0.02))
+                        time.sleep(random.uniform(0.04, 0.08))
                 except Exception as e:
                     print(f"Could not type char '{ch}': {e}")
                     time.sleep(random.uniform(0.01, 0.02))
@@ -290,7 +290,7 @@ def type_text_keypress(text, interrupt_flag=None):
                             time.sleep(random.uniform(0.02, 0.05))
                         else:
                             kb.type(ch)
-                            time.sleep(random.uniform(0.008, 0.02))
+                            time.sleep(random.uniform(0.04, 0.08))
                     except Exception as e:
                         print(f"Could not type char '{ch}': {e}")
                         time.sleep(random.uniform(0.01, 0.02))
