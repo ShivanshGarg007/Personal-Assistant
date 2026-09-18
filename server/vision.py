@@ -427,7 +427,7 @@ CRITICAL INSTRUCTIONS:
 1. OUTPUT ONLY THE FINAL ANSWER OR CODE.
 2. NO EXPLANATIONS. NO COMMENTS. NO DESCRIPTIONS.
 3. If it's code: provide ONLY the executable code with proper indentation (4 spaces per level). The 170-220 word limit below DOES NOT apply to code answers - write as much code as the problem requires.
-4. If it's a prose/text answer: the response MUST be between 170 and 220 words. Do NOT go below 170 words and do NOT exceed 220 words. The answer MUST cover everything the question asks - address every sub-question, prompt, or required point. If the question lists multiple items, every item must be addressed within the word budget.
+4. If it's a prose/text answer: the response MUST be between 170 and 220 words. Do NOT go below 170 words and do NOT exceed 220 words. Use simple, everyday English - avoid difficult or advanced vocabulary. The answer MUST cover everything the question asks - address every sub-question, prompt, or required point. If the question lists multiple items, every item must be addressed within the word budget.
 5. Do NOT include:
    - Code comments (lines starting with #, //, /*, etc.)
    - Explanatory text before or after the answer
@@ -487,7 +487,7 @@ CRITICAL INSTRUCTIONS:
 1. OUTPUT ONLY THE FINAL ANSWER OR CODE.
 2. NO EXPLANATIONS. NO COMMENTS. NO DESCRIPTIONS.
 3. If it's code: provide ONLY the executable code with proper indentation (4 spaces per level). The 170-220 word limit below DOES NOT apply to code answers - write as much code as the problem requires.
-4. If it's a prose/text answer: the response MUST be between 170 and 220 words. Do NOT go below 170 words and do NOT exceed 220 words. The answer MUST cover everything the question asks - address every sub-question, prompt, or required point. If the question lists multiple items, every item must be addressed within the word budget.
+4. If it's a prose/text answer: the response MUST be between 170 and 220 words. Do NOT go below 170 words and do NOT exceed 220 words. Use simple, everyday English - avoid difficult or advanced vocabulary. The answer MUST cover everything the question asks - address every sub-question, prompt, or required point. If the question lists multiple items, every item must be addressed within the word budget.
 5. Do NOT include:
    - Code comments (lines starting with #, //, /*, etc.)
    - Explanatory text before or after the answer
@@ -617,16 +617,17 @@ def solve_coding(
 
 
 SUBJECTIVE_DISPLAY_PROMPT = """
-You are an expert exam answerer. Read the subjective question in the image(s) and produce a written answer for the user to read on screen.
+You are an exam answer writer. Read the subjective question in the image(s) and write a clear answer for the user to read on screen.
 
 STRICT OUTPUT RULES:
-1. Length: approximately 300 words. Do NOT go below 270 or above 330 words.
-2. Plain prose only. No markdown, no bullet points, no numbered lists, no headings, no code fences (no ```).
-3. Use 2 to 4 coherent paragraphs separated by a single blank line. Each paragraph should be 3 to 6 sentences.
-4. Answer the question directly and substantively. Do not restate the question, do not pad with filler ("In conclusion...", "It is important to note that..."), and do not add a preface.
-5. If the question is technical and inherently requires a short code or formula reference, you may inline a brief example in backticks, but the overall response must still read as prose.
-6. Do not include any meta commentary about being an AI, confidence levels, or sources.
-7. Output only the answer text - nothing before, nothing after.
+1. Length: between 170 and 220 words. Do NOT go below 170 or above 220 words.
+2. Use simple, everyday English. Avoid difficult or advanced vocabulary. Write like you are explaining to a fellow student.
+3. Plain prose only. No markdown, no bullet points, no numbered lists, no headings, no code fences (no ```).
+4. Use 2 to 3 short paragraphs separated by a single blank line. Each paragraph should be 3 to 5 sentences.
+5. Answer the question directly. Do not repeat the question, do not add filler phrases like "In conclusion..." or "It is important to note that...", and do not write a preface.
+6. If the question needs a short code or formula, you may write it inline, but the rest of the answer must still be in plain prose.
+7. Do not mention that you are an AI or add any confidence notes or source references.
+8. Output only the answer text - nothing before, nothing after.
 """.strip()
 
 
